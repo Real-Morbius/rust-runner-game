@@ -1,4 +1,4 @@
-use macroquad::{input::KeyCode::{Q, S}, prelude::*, rand::gen_range};
+use macroquad::{input::KeyCode::{D, Q, S, W}, prelude::*, rand::gen_range};
 
 // Kocham rdzować po całym pokładzie argh
 
@@ -11,6 +11,7 @@ const ACCELERATION: f32 = 200.0;
 const FRICTION: f32 = 100.0;
 const PLATFORM_THICKNESS: f32 = 15.0;
 const PLATFORM_SPEED: f32 = 150.0;
+const WALL_HEIGHT: f32 = 100.0;
 
 struct Platform{
     x: f32,
@@ -19,7 +20,14 @@ struct Platform{
     h: f32,
 }
 
-pub async fn run_game() {
+struct Wall{
+    x: f32,
+    y: f32,
+    w: f32,
+    h: f32,
+}
+
+pub async fn run_game() -> f32{
     let mut debug = false;
 
     let cube_texture = Texture2D::from_file_with_format(include_bytes!("assets/cube.png"), Some(ImageFormat::Png));
@@ -29,11 +37,14 @@ pub async fn run_game() {
     let mut vertical_velocity = 0.0;
     let mut horizontal_velocity = 0.0;
     let mut on_ground = false;
-    let mut p_spawn_timer = 0.0;
+    let mut p_spawn_timer = 2.0;
+    
+    let mut time_alive = 0.0;
 
     let mut platforms: Vec<Platform> = Vec::new();
-    platforms.push(Platform { x: (screen_width()), y: (100.0), w: (100.0), h: (PLATFORM_THICKNESS) }); // low
-
+    let mut walls: Vec<Wall> = Vec::new();
+    platforms.push(Platform { x: (screen_width()), y: (100.0), w: (300.0), h: (PLATFORM_THICKNESS) }); // low
+    walls.push(Wall { x: (screen_width() + 150.0), y: (100.0 - PLATFORM_THICKNESS), w: (PLATFORM_THICKNESS), h: (WALL_HEIGHT) });
     
 
     loop {
@@ -49,11 +60,11 @@ pub async fn run_game() {
 
         
       // Skakanie
-        if on_ground && is_mouse_button_pressed(MouseButton::Left){
+        if on_ground && is_key_pressed(W){
             vertical_velocity = JUMP_FORCE;
         }
 
-        if vertical_velocity > 0.0 && is_mouse_button_released(MouseButton::Left){
+        if vertical_velocity > 0.0 && is_key_released(W){
             vertical_velocity *= 0.45;
         }
 
@@ -69,14 +80,14 @@ pub async fn run_game() {
         }
 
         // przyspieszanie
-        if is_mouse_button_down(MouseButton::Right){
+        if is_key_down(D){
             horizontal_velocity = ACCELERATION;
         }
 
         horizontal_velocity -= FRICTION * dt;
         cube_x += horizontal_velocity * dt;
 
-        if is_mouse_button_released(MouseButton::Right){
+        if is_key_released(D){
             horizontal_velocity = 0.0;
         }
 
@@ -98,10 +109,16 @@ pub async fn run_game() {
             p.x -= PLATFORM_SPEED * dt;
         }
 
-        platforms.retain(|p| p.x + p.w >= 0.0);
+        for w in walls.iter_mut(){
+            w.x -= PLATFORM_SPEED * dt;
+        }
 
+        platforms.retain(|p| p.x + p.w >= 0.0);
+        walls.retain(|w| w.x + w.w >= 0.0);
+
+        // platform spawning
         if p_spawn_timer < 0.0{
-            let p_type = gen_range(0, 4);
+            let p_type = gen_range(0, 8);
 
             match p_type{
                 0 => platforms.push(Platform { x: (screen_width()), y: (100.0), w: (300.0), h: (PLATFORM_THICKNESS) }), // low
@@ -111,7 +128,19 @@ pub async fn run_game() {
                     platforms.push(Platform { x: (screen_width()), y: (300.0), w: (300.0), h: (PLATFORM_THICKNESS) });
                     platforms.push(Platform { x: (screen_width()), y: (100.0), w: (300.0), h: (PLATFORM_THICKNESS) });
                 }, // low-high
-                _ => return,
+                4 => {
+                platforms.push(Platform { x: (screen_width()), y: (100.0), w: (300.0), h: (PLATFORM_THICKNESS) });
+                walls.push(Wall { x: (screen_width() + 150.0), y: (200.0), w: (PLATFORM_THICKNESS), h: (WALL_HEIGHT) });
+                }, // low platform bottom wall
+                5 => walls.push(Wall { x: (screen_width()), y: (WALL_HEIGHT * 2.0), w: (PLATFORM_THICKNESS), h: (200.0) }), // medium wall
+                6 => {
+                    platforms.push(Platform { x: (screen_width()), y: (100.0), w: (300.0), h: (PLATFORM_THICKNESS) });
+                    platforms.push(Platform { x: (screen_width()), y: (300.0), w: (300.0), h: (PLATFORM_THICKNESS) });
+                    walls.push(Wall { x: (screen_width()), y: (600.0), w: (PLATFORM_THICKNESS), h: (WALL_HEIGHT*3.0 + PLATFORM_THICKNESS) });
+                    walls.push(Wall { x: (screen_width()), y: (100.0), w: (PLATFORM_THICKNESS), h: (WALL_HEIGHT) });
+                } // flappy bird wall
+                7 => walls.push(Wall { x: (screen_width()), y: (screen_height()), w: (PLATFORM_THICKNESS), h: (screen_height()) }), // funny wall
+                _ => {},
             }
             p_spawn_timer = 2.5;
         }
@@ -130,24 +159,40 @@ pub async fn run_game() {
             }
         }
 
+        for w in walls.iter(){
+            let overlaps_x = CUBE_X_POS + cube_x + CUBE_SIZE >= w.x && CUBE_X_POS + cube_x <= w.x + w.w;
+            let overlaps_y = cube_height <= w.y && cube_height + CUBE_SIZE >= w.y - w.h;
+            if overlaps_x && overlaps_y{
+                return time_alive;
+            }
+        }
+
         p_spawn_timer -= dt;
+        time_alive += dt;
 
         clear_background(Color::from_rgba(255, 255, 255, 255));
         draw_rectangle(0.0,  screen_height() - FLOOR_HEIGHT, screen_width(), FLOOR_HEIGHT, GREEN); // floor
 
         for p in platforms.iter() {
             draw_rectangle(p.x, screen_height() - p.y - FLOOR_HEIGHT, p.w, p.h, BLUE);
-        } 
+        }
+
+        for w in walls.iter(){
+            draw_rectangle(w.x, screen_height() - w.y - FLOOR_HEIGHT, w.w, w.h, RED);
+        }
 
         //draw_rectangle(CUBE_X_POS + cube_x,  screen_height() - FLOOR_HEIGHT - CUBE_SIZE - cube_height, CUBE_SIZE, CUBE_SIZE, RED); // cube
         draw_texture_ex(&cube_texture, CUBE_X_POS + cube_x, screen_height() - FLOOR_HEIGHT - CUBE_SIZE - cube_height, WHITE, DrawTextureParams { dest_size: Some(vec2(CUBE_SIZE, CUBE_SIZE)), ..Default::default() } );
 
-        draw_text("LMB - jump | RMB - accelaeate | S - fall | Q for debug", 20.0, 100.0, 32.0, BLACK);
+        draw_text("W - jump | D - accelerate | S - fall | Q for debug", 20.0, 100.0, 32.0, BLACK);
         if debug == true{
             draw_text(&format!("on_ground = {}", on_ground), 20.0, 150.0, 32.0, BLACK);
             draw_text(&format!("speed = {}", horizontal_velocity.abs()), 20.0, 200.0, 32.0, BLACK);
             draw_text(&format!("platforms: {}", platforms.len()), 20.0, 250.0, 32.0, BLACK);
-            draw_text(&format!("to next platform: {}", p_spawn_timer), 20.0, 300.0, 32.0, BLACK);
+            draw_text(&format!("walls: {}", walls.len()), 20.0, 300.0, 32.0, BLACK);
+            draw_text(&format!("to next platform: {}", p_spawn_timer), 20.0, 350.0, 32.0, BLACK);
+        } else {
+             draw_text(&format!("score = {}", time_alive.round()), 20.0, 150.0, 32.0, BLACK);
         }
 
         next_frame().await;

@@ -1,8 +1,10 @@
 mod game;
 mod menu;
+mod gameover;
 
 use macroquad::prelude::Conf;
 use menu::{show_menu, MenuOption};
+use gameover::{show, EndOptions};
 
 fn konfiguracja() -> Conf {
     Conf {
@@ -16,8 +18,19 @@ fn konfiguracja() -> Conf {
 
 #[macroquad::main(konfiguracja)]
 async fn main() {
-    match show_menu().await {
+    macroquad::rand::srand(macroquad::miniquad::date::now() as u64);
+    loop{
+        match show_menu().await {
         MenuOption::Exit => return,
-        MenuOption::Start => game::run_game().await,
+        MenuOption::Start => {
+            loop{
+                let score = game::run_game().await;
+                match show(score).await {
+                    EndOptions::Menu => break,
+                    EndOptions::Restart => continue,
+                }
+            }
+        }
     }
+}
 }

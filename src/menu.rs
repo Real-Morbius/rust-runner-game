@@ -11,7 +11,7 @@ pub async fn show_menu() -> MenuOption{
     let mut last_mouse_pos = Vec2::from(mouse_position());
 
     let bg = Texture2D::from_file_with_format(include_bytes!("assets/bg.png"), Some(ImageFormat::Png));
-
+    next_frame().await;
     loop{
         let width = screen_width();
         let height = screen_height();
