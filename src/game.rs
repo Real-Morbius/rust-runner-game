@@ -38,6 +38,8 @@ pub async fn run_game() -> f32{
     let mut horizontal_velocity = 0.0;
     let mut on_ground = false;
     let mut p_spawn_timer = 2.0;
+    let mut difficulty= 1.0;
+    let mut next_score: i32 = 0;
     
     let mut time_alive = 0.0;
 
@@ -106,11 +108,11 @@ pub async fn run_game() -> f32{
         }
 
         for p in platforms.iter_mut(){
-            p.x -= PLATFORM_SPEED * dt;
+            p.x -= PLATFORM_SPEED * dt * difficulty;
         }
 
         for w in walls.iter_mut(){
-            w.x -= PLATFORM_SPEED * dt;
+            w.x -= PLATFORM_SPEED * dt * difficulty;
         }
 
         platforms.retain(|p| p.x + p.w >= 0.0);
@@ -139,7 +141,7 @@ pub async fn run_game() -> f32{
                     walls.push(Wall { x: (screen_width()), y: (600.0), w: (PLATFORM_THICKNESS), h: (WALL_HEIGHT*3.0 + PLATFORM_THICKNESS) });
                     walls.push(Wall { x: (screen_width()), y: (100.0), w: (PLATFORM_THICKNESS), h: (WALL_HEIGHT) });
                 } // flappy bird wall
-                7 => walls.push(Wall { x: (screen_width()), y: (screen_height()), w: (PLATFORM_THICKNESS), h: (screen_height()) }), // funny wall
+                // 7 => walls.push(Wall { x: (screen_width()), y: (screen_height()), w: (PLATFORM_THICKNESS), h: (screen_height()) }), // funny wall
                 _ => {},
             }
             p_spawn_timer = 2.5;
@@ -167,7 +169,15 @@ pub async fn run_game() -> f32{
             }
         }
 
-        p_spawn_timer -= dt;
+        let score: i32 = time_alive as i32;
+
+        if score % 10 == 1 && next_score != score{
+            difficulty += 0.5;
+        }
+        next_score = score;
+
+
+        p_spawn_timer -= dt * difficulty;
         time_alive += dt;
 
         clear_background(Color::from_rgba(255, 255, 255, 255));
@@ -191,6 +201,7 @@ pub async fn run_game() -> f32{
             draw_text(&format!("platforms: {}", platforms.len()), 20.0, 250.0, 32.0, BLACK);
             draw_text(&format!("walls: {}", walls.len()), 20.0, 300.0, 32.0, BLACK);
             draw_text(&format!("to next platform: {}", p_spawn_timer), 20.0, 350.0, 32.0, BLACK);
+            draw_text(&format!("speed multi: {}", p_speed_multi), 20.0, 400.0, 32.0, BLACK);
         } else {
              draw_text(&format!("score = {}", time_alive.round()), 20.0, 150.0, 32.0, BLACK);
         }
