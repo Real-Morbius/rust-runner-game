@@ -120,31 +120,7 @@ pub async fn run_game() -> f32{
 
         // platform spawning
         if p_spawn_timer < 0.0{
-            let p_type = gen_range(0, 8);
-
-            match p_type{
-                0 => platforms.push(Platform { x: (screen_width()), y: (100.0), w: (300.0), h: (PLATFORM_THICKNESS) }), // low
-                1 => platforms.push(Platform { x: (screen_width()), y: (200.0), w: (300.0), h: (PLATFORM_THICKNESS) }), // mid
-                2 => platforms.push(Platform { x: (screen_width()), y: (300.0), w: (300.0), h: (PLATFORM_THICKNESS) }), // high
-                3 => {
-                    platforms.push(Platform { x: (screen_width()), y: (300.0), w: (300.0), h: (PLATFORM_THICKNESS) });
-                    platforms.push(Platform { x: (screen_width()), y: (100.0), w: (300.0), h: (PLATFORM_THICKNESS) });
-                }, // low-high
-                4 => {
-                platforms.push(Platform { x: (screen_width()), y: (100.0), w: (300.0), h: (PLATFORM_THICKNESS) });
-                walls.push(Wall { x: (screen_width() + 150.0), y: (200.0), w: (PLATFORM_THICKNESS), h: (WALL_HEIGHT) });
-                }, // low platform bottom wall
-                5 => walls.push(Wall { x: (screen_width()), y: (WALL_HEIGHT * 2.0), w: (PLATFORM_THICKNESS), h: (200.0) }), // medium wall
-                6 => {
-                    platforms.push(Platform { x: (screen_width()), y: (100.0), w: (300.0), h: (PLATFORM_THICKNESS) });
-                    platforms.push(Platform { x: (screen_width()), y: (300.0), w: (300.0), h: (PLATFORM_THICKNESS) });
-                    walls.push(Wall { x: (screen_width()), y: (600.0), w: (PLATFORM_THICKNESS), h: (WALL_HEIGHT*3.0 + PLATFORM_THICKNESS) });
-                    walls.push(Wall { x: (screen_width()), y: (100.0), w: (PLATFORM_THICKNESS), h: (WALL_HEIGHT) });
-                } // flappy bird wall
-                // 7 => walls.push(Wall { x: (screen_width()), y: (screen_height()), w: (PLATFORM_THICKNESS), h: (screen_height()) }), // funny wall
-                _ => {},
-            }
-            p_spawn_timer = 2.5;
+            p_spawn_timer = spawn_tile(&mut platforms, &mut walls);
         }
         
         // fizyka na platformach
@@ -201,7 +177,7 @@ pub async fn run_game() -> f32{
             draw_text(&format!("platforms: {}", platforms.len()), 20.0, 250.0, 32.0, BLACK);
             draw_text(&format!("walls: {}", walls.len()), 20.0, 300.0, 32.0, BLACK);
             draw_text(&format!("to next platform: {}", p_spawn_timer), 20.0, 350.0, 32.0, BLACK);
-            draw_text(&format!("speed multi: {}", p_speed_multi), 20.0, 400.0, 32.0, BLACK);
+            draw_text(&format!("difficulty: {}", difficulty), 20.0, 400.0, 32.0, BLACK);
         } else {
              draw_text(&format!("score = {}", time_alive.round()), 20.0, 150.0, 32.0, BLACK);
         }
@@ -210,3 +186,51 @@ pub async fn run_game() -> f32{
     }
     
 } 
+
+// tile types
+fn spawn_tile(p: &mut Vec<Platform>, w: &mut Vec<Wall>) -> f32{
+    let p_type = gen_range(0, 8);
+
+            match p_type{
+                0 => {
+                    p.push(Platform { x: (screen_width()), y: (100.0), w: (300.0), h: (PLATFORM_THICKNESS) });
+                    return 2.5
+                }, // low
+                1 => {
+                    p.push(Platform { x: (screen_width()), y: (200.0), w: (300.0), h: (PLATFORM_THICKNESS) });
+                    return 2.5
+                }, // mid
+                2 => {
+                    p.push(Platform { x: (screen_width()), y: (300.0), w: (300.0), h: (PLATFORM_THICKNESS) });
+                    return 2.5
+                }, // high
+                3 => {
+                    p.push(Platform { x: (screen_width()), y: (300.0), w: (300.0), h: (PLATFORM_THICKNESS) });
+                    p.push(Platform { x: (screen_width()), y: (100.0), w: (300.0), h: (PLATFORM_THICKNESS) });
+                    return 2.5
+                }, // low-high
+                4 => {
+                p.push(Platform { x: (screen_width()), y: (100.0), w: (300.0), h: (PLATFORM_THICKNESS) });
+                w.push(Wall { x: (screen_width() + 150.0), y: (200.0), w: (PLATFORM_THICKNESS), h: (WALL_HEIGHT) });
+                return 5.0
+                }, // low platform bottom wall
+                5 => {
+                    w.push(Wall { x: (screen_width()), y: (WALL_HEIGHT * 2.0), w: (PLATFORM_THICKNESS), h: (200.0) });
+                    return 2.0
+                }, // medium wall
+                6 => {
+                    p.push(Platform { x: (screen_width()), y: (100.0), w: (300.0), h: (PLATFORM_THICKNESS) });
+                    p.push(Platform { x: (screen_width()), y: (300.0), w: (300.0), h: (PLATFORM_THICKNESS) });
+                    w.push(Wall { x: (screen_width()), y: (600.0), w: (PLATFORM_THICKNESS), h: (WALL_HEIGHT*3.0 + PLATFORM_THICKNESS) });
+                    w.push(Wall { x: (screen_width()), y: (100.0), w: (PLATFORM_THICKNESS), h: (WALL_HEIGHT) });
+                    return 2.5
+                } // flappy bird wall
+                7 => {
+                    p.push(Platform { x: (screen_width()), y: (200.0), w: (300.0), h: (PLATFORM_THICKNESS) });
+                    p.push(Platform { x: (screen_width() * 1.5 + 300.0), y: (200.0), w: (300.0), h: (PLATFORM_THICKNESS) });
+                    w.push(Wall { x: (screen_width() + 300.0), y: (100.0), w: (screen_width()/2.0), h: (WALL_HEIGHT) });
+                    return 8.0
+                }, // funny wall
+                _ => { return 0.0 },
+            }
+}
