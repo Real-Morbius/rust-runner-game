@@ -311,7 +311,7 @@ pub async fn run_game() -> f32{
 
 // tile types
 fn spawn_tile(p: &mut Vec<Platform>, w: &mut Vec<Wall>) -> f32{
-    let p_type = gen_range(8, 9);
+    let p_type = gen_range(0, 9);
 
             match p_type{
                 0 => {
