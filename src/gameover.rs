@@ -1,4 +1,4 @@
-use macroquad::prelude::*;
+use macroquad::{input::KeyCode::{R}, prelude::*, rand::gen_range};
 
 pub enum EndOptions {
     Restart,
@@ -17,6 +17,10 @@ pub async fn show(x: f32) -> EndOptions{
         let height = screen_height();
 
         let end_button: Vec<Rect> = (0..options.len()).map(|i| Rect::new(width / 2.0 - 127.5, height / 2.0 + i as f32 * 80.0, 255.0, 60.0)).collect();
+
+        if is_key_pressed(R){
+            return EndOptions::Restart;
+        }
 
         let mouse_pos = Vec2::from(mouse_position());
         for(i, button) in end_button.iter().enumerate(){
